@@ -12,7 +12,6 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
-	"sync"
 	"syscall"
 	"time"
 )
@@ -42,7 +41,6 @@ func run() error {
 		}
 		api.WriteJSON(w, 200, pkg.HealthResponse{Status: "ok"})
 	})
-	var workers sync.WaitGroup
 
 	server := &http.Server{Addr: httpAddress(), Handler: mux, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second, WriteTimeout: 10 * time.Second, IdleTimeout: 30 * time.Second}
 	failures := make(chan error, 1)
@@ -60,7 +58,6 @@ func run() error {
 		_ = server.Close()
 	}
 	stop()
-	workers.Wait()
 	if serveErr != nil && !errors.Is(serveErr, http.ErrServerClosed) {
 		return serveErr
 	}

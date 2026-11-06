@@ -13,7 +13,6 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
-	"sync"
 	"syscall"
 	"time"
 )
@@ -42,28 +41,32 @@ func run() error {
 		}
 		api.WriteJSON(w, 200, pkg.HealthResponse{Status: "ok"})
 	})
-	var workers sync.WaitGroup
-	if err := store.Recover(startup); err != nil {
+	var workerErr error
+	workerFinished := false
+	workerDone := make(chan error, 1)
+	if _, err := store.RecoverJobs(startup, pkg.RecoverJobsRequest{}); err != nil {
 		return err
 	}
 	cancel()
-	jobs.Register(mux, store)
-	workers.Add(1)
+	api.RegisterJobs(mux, app.NewJobService(store))
+	runner := jobs.NewRunner(store, jobs.WordCounter{})
 	go func() {
-		defer workers.Done()
-		if err := jobs.Run(ctx, store, 2, jobs.CountWords); err != nil && !errors.Is(err, context.Canceled) {
-			slog.Error("workers stopped", "error", err)
-			stop()
-		}
+		_, err := runner.Run(ctx, pkg.RunJobsRequest{Workers: pkg.DefaultJobWorkers})
+		workerDone <- err
 	}()
+
 	server := &http.Server{Addr: httpAddress(), Handler: mux, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second, WriteTimeout: 10 * time.Second, IdleTimeout: 30 * time.Second}
 	failures := make(chan error, 1)
 	go func() { failures <- server.ListenAndServe() }()
 	slog.Info("server started", "address", server.Addr)
 	var serveErr error
+	serveFinished := false
 	select {
 	case <-ctx.Done():
 	case serveErr = <-failures:
+		serveFinished = true
+	case workerErr = <-workerDone:
+		workerFinished = true
 	}
 	cleanup, done := context.WithTimeout(context.Background(), 5*time.Second)
 	defer done()
@@ -71,12 +74,20 @@ func run() error {
 	if shutdownErr != nil {
 		_ = server.Close()
 	}
-	stop()
-	workers.Wait()
-	if serveErr != nil && !errors.Is(serveErr, http.ErrServerClosed) {
-		return serveErr
+	if !serveFinished {
+		serveErr = <-failures
 	}
-	return shutdownErr
+	stop()
+	if !workerFinished {
+		workerErr = <-workerDone
+	}
+	if errors.Is(workerErr, context.Canceled) {
+		workerErr = nil
+	}
+	if errors.Is(serveErr, http.ErrServerClosed) {
+		serveErr = nil
+	}
+	return errors.Join(serveErr, workerErr, shutdownErr)
 }
 func main() {
 	if err := run(); err != nil {

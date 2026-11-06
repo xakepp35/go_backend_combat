@@ -12,22 +12,23 @@ import (
 func TestJobsAndRetry(t *testing.T) {
 	ctx := context.Background()
 	s, _, _ := isolatedStore(t)
-	first, created, err := s.CreateJob(ctx, jobs.Job{ID: "j", Text: "чай хлеб молоко"})
-	if err != nil || !created || first.Status != "queued" {
-		t.Fatal(first, created, err)
+	first, err := s.InsertJob(ctx, pkg.InsertJobRequest{Job: pkg.Job{ID: "j", Text: "чай хлеб молоко"}})
+	if err != nil || !first.Created || first.Job.Status != pkg.JobQueued {
+		t.Fatal(first, err)
 	}
-	if _, created, err = s.CreateJob(ctx, jobs.Job{ID: "j", Text: first.Text}); err != nil || created {
-		t.Fatal(created, err)
+	if repeated, err := s.InsertJob(ctx, pkg.InsertJobRequest{Job: pkg.Job{ID: "j", Text: first.Job.Text}}); err != nil || repeated.Created {
+		t.Fatal(repeated, err)
 	}
-	if _, _, err = s.CreateJob(ctx, jobs.Job{ID: "j", Text: "other"}); !errors.Is(err, pkg.ErrConflict) {
+	if _, err = s.InsertJob(ctx, pkg.InsertJobRequest{Job: pkg.Job{ID: "j", Text: "other"}}); !errors.Is(err, pkg.ErrConflict) {
 		t.Fatal(err)
 	}
 	for attempt := 1; attempt <= 3; attempt++ {
-		var j jobs.Job
+		var j pkg.Job
 		var found bool
 		deadline := time.Now().Add(2 * time.Second)
 		for time.Now().Before(deadline) {
-			j, found, err = s.Claim(ctx)
+			claimed, claimErr := s.ClaimJob(ctx, pkg.ClaimJobRequest{})
+			j, found, err = claimed.Job, claimed.Found, claimErr
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -39,35 +40,43 @@ func TestJobsAndRetry(t *testing.T) {
 		if !found || j.Attempts != attempt {
 			t.Fatal(j, found)
 		}
-		if err = s.Finish(ctx, j, "", jobs.ErrTemporary); err != nil {
+		completion, err := j.CompleteAttempt("", pkg.ErrTemporary)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err = s.FinishJob(ctx, pkg.FinishJobRequest{ID: j.ID, Attempt: j.Attempts, Completion: completion}); err != nil {
 			t.Fatal(err)
 		}
 	}
-	final, err := s.GetJob(ctx, "j")
-	if err != nil || final.Status != "failed" || final.Attempts != 3 {
+	final, err := s.GetJob(ctx, pkg.GetJobRequest{ID: "j"})
+	if err != nil || final.Job.Status != "failed" || final.Job.Attempts != 3 {
 		t.Fatal(final, err)
 	}
 }
 func TestWorkersAndRecovery(t *testing.T) {
 	ctx := context.Background()
 	s, _, _ := isolatedStore(t)
-	_, _, err := s.CreateJob(ctx, jobs.Job{ID: "j", Text: "чай хлеб молоко"})
+	_, err := s.InsertJob(ctx, pkg.InsertJobRequest{Job: pkg.Job{ID: "j", Text: "чай хлеб молоко"}})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, ok, err := s.Claim(ctx); err != nil || !ok {
-		t.Fatal(ok, err)
+	if claimed, err := s.ClaimJob(ctx, pkg.ClaimJobRequest{}); err != nil || !claimed.Found {
+		t.Fatal(claimed, err)
 	}
-	if err = s.Recover(ctx); err != nil {
+	if _, err = s.RecoverJobs(ctx, pkg.RecoverJobsRequest{}); err != nil {
 		t.Fatal(err)
 	}
 	run, cancel := context.WithCancel(ctx)
 	done := make(chan error, 1)
-	go func() { done <- jobs.Run(run, s, 2, jobs.CountWords) }()
+	go func() {
+		_, err := jobs.NewRunner(s, jobs.WordCounter{}).Run(run, pkg.RunJobsRequest{Workers: 2})
+		done <- err
+	}()
 	deadline := time.Now().Add(3 * time.Second)
-	var j jobs.Job
+	var j pkg.Job
 	for time.Now().Before(deadline) {
-		j, err = s.GetJob(ctx, "j")
+		read, readErr := s.GetJob(ctx, pkg.GetJobRequest{ID: "j"})
+		j, err = read.Job, readErr
 		if err != nil {
 			t.Fatal(err)
 		}

@@ -12,3 +12,12 @@ type TaskService interface {
 	Delete(context.Context, DeleteTaskRequest) (DeleteTaskResponse, error)
 	Complete(context.Context, CompleteTaskRequest) (CompleteTaskResponse, error)
 }
+
+// JobService is the incoming application port; HTTP does not access storage.
+type JobService interface {
+	SubmitJob(context.Context, SubmitJobRequest) (SubmitJobResponse, error)
+	GetJob(context.Context, GetJobRequest) (GetJobResponse, error)
+}
+type JobRunner interface {
+	Run(context.Context, RunJobsRequest) (RunJobsResponse, error)
+}

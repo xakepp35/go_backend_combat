@@ -1,6 +1,6 @@
 # Course refactor checkpoint — 2026-10-20
 
-Status: completed third bounded phase (HTTP/API/relations/interfaces). Original user request remains phased course improvement. No overall goal, subagents, root actions, staging/resets/commits/pushes or behavior test runs. Preserve the user's heavily pre-staged index.
+Status: fourth phase in progress (2026-10-24):16–20 prose/HW/SVG, Job contracts20–24. Third phase complete. Original user request remains phased course improvement. No overall goal, subagents, root actions, staging/resets/commits/pushes or behavior test runs. Preserve the user's heavily pre-staged index.
 
 ## Stable contract
 

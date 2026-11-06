@@ -10,15 +10,13 @@ func main() {
 	var mu sync.Mutex
 	counter := 0
 	for i := 0; i < 2; i++ {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
+		wg.Go(func() {
 			for j := 0; j < 100; j++ {
 				mu.Lock()
 				counter++
 				mu.Unlock()
 			}
-		}()
+		})
 	}
 	wg.Wait()
 	fmt.Println("Всего:", counter)

@@ -2,78 +2,75 @@ package jobs
 
 import (
 	"context"
-	"errors"
 	"fmt"
-	"jobflow/internal/api"
 	"jobflow/pkg"
 	"log/slog"
-	"net/http"
 	"strconv"
 	"strings"
 	"sync"
 	"time"
 )
 
-var ErrTemporary = errors.New("временная ошибка обработчика")
+type WordCounter struct{}
 
-type Job struct {
-	ID       string `json:"id"`
-	Text     string `json:"text"`
-	Status   string `json:"status"`
-	Attempts int    `json:"attempts"`
-	Result   string `json:"result"`
-	Error    string `json:"error"`
-}
-type Store interface {
-	CreateJob(context.Context, Job) (Job, bool, error)
-	GetJob(context.Context, string) (Job, error)
-	Claim(context.Context) (Job, bool, error)
-	Finish(context.Context, Job, string, error) error
-	Recover(context.Context) error
-}
-type Handler func(context.Context, string) (string, error)
+var _ pkg.JobHandler = WordCounter{}
 
-func CountWords(ctx context.Context, text string) (string, error) {
+func (WordCounter) Handle(ctx context.Context, req pkg.HandleJobRequest) (pkg.HandleJobResponse, error) {
 	if err := ctx.Err(); err != nil {
-		return "", err
+		return pkg.HandleJobResponse{}, err
 	}
-	result := strconv.Itoa(len(strings.Fields(text)))
-	return result, ctx.Err()
+	result := strconv.Itoa(len(strings.Fields(req.Text)))
+	if err := ctx.Err(); err != nil {
+		return pkg.HandleJobResponse{}, err
+	}
+	return pkg.HandleJobResponse{Result: result}, nil
 }
-func safeHandle(ctx context.Context, h Handler, text string) (result string, err error) {
+
+// Recovery surrounds the registered handler in the goroutine executing it.
+func safeHandle(ctx context.Context, h pkg.JobHandler, req pkg.HandleJobRequest) (res pkg.HandleJobResponse, err error) {
 	defer func() {
 		if p := recover(); p != nil {
+			res = pkg.HandleJobResponse{}
 			err = fmt.Errorf("handler panic: %v", p)
 		}
 	}()
-	return h(ctx, text)
+	return h.Handle(ctx, req)
 }
-func Run(ctx context.Context, store Store, workers int, handle Handler) error {
-	if workers < 1 || workers > 32 {
-		return errors.New("workers must be in 1..32")
+
+type Runner struct {
+	repository pkg.JobRepository
+	handler    pkg.JobHandler
+}
+
+var _ pkg.JobRunner = (*Runner)(nil)
+
+func NewRunner(repository pkg.JobRepository, handler pkg.JobHandler) *Runner {
+	return &Runner{repository: repository, handler: handler}
+}
+func (r *Runner) Run(parent context.Context, req pkg.RunJobsRequest) (pkg.RunJobsResponse, error) {
+	if req.Workers < 1 || req.Workers > pkg.MaxJobWorkers {
+		return pkg.RunJobsResponse{}, fmt.Errorf("%w: workers must be in 1..%d", pkg.ErrInvalid, pkg.MaxJobWorkers)
 	}
-	ctx, cancel := context.WithCancel(ctx)
+	ctx, cancel := context.WithCancel(parent)
 	defer cancel()
-	failures := make(chan error, workers)
+	failures := make(chan error, req.Workers)
+	fail := func(err error) { failures <- err; cancel() }
 	var wg sync.WaitGroup
-	for i := 0; i < workers; i++ {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
+	for i := 0; i < req.Workers; i++ {
+		wg.Go(func() {
 			for {
 				if ctx.Err() != nil {
 					return
 				}
-				job, found, err := store.Claim(ctx)
+				claimed, err := r.repository.ClaimJob(ctx, pkg.ClaimJobRequest{})
 				if err != nil {
 					if ctx.Err() == nil {
-						failures <- err
-						cancel()
+						fail(err)
 					}
 					return
 				}
-				if !found {
-					timer := time.NewTimer(25 * time.Millisecond)
+				if !claimed.Found {
+					timer := time.NewTimer(pkg.JobPollInterval)
 					select {
 					case <-ctx.Done():
 						timer.Stop()
@@ -82,59 +79,30 @@ func Run(ctx context.Context, store Store, workers int, handle Handler) error {
 					}
 					continue
 				}
+				job := claimed.Job
 				slog.Info("job started", "job_id", job.ID, "attempt", job.Attempts)
-				result, cause := safeHandle(ctx, handle, job.Text)
-				cleanup, stop := context.WithTimeout(context.Background(), 2*time.Second)
-				err = store.Finish(cleanup, job, result, cause)
-				stop()
+				handled, cause := safeHandle(ctx, r.handler, pkg.HandleJobRequest{Text: job.Text})
+				completion, err := job.CompleteAttempt(handled.Result, cause)
 				if err != nil {
-					failures <- err
-					cancel()
+					fail(err)
 					return
 				}
-				slog.Info("job finished", "job_id", job.ID, "attempt", job.Attempts, "error", cause)
+				cleanup, stop := context.WithTimeout(context.Background(), pkg.JobFinishTimeout)
+				_, err = r.repository.FinishJob(cleanup, pkg.FinishJobRequest{ID: job.ID, Attempt: job.Attempts, Completion: completion})
+				stop()
+				if err != nil {
+					fail(err)
+					return
+				}
+				slog.Info("job finished", "job_id", job.ID, "attempt", job.Attempts, "status", completion.Status, "error", cause)
 			}
-		}()
+		})
 	}
 	wg.Wait()
 	select {
 	case err := <-failures:
-		return err
+		return pkg.RunJobsResponse{}, err
 	default:
-		return ctx.Err()
+		return pkg.RunJobsResponse{}, ctx.Err()
 	}
-}
-func Register(mux *http.ServeMux, store Store) {
-	mux.HandleFunc("POST /jobs", func(w http.ResponseWriter, r *http.Request) {
-		var input struct {
-			ID   string `json:"id"`
-			Text string `json:"text"`
-		}
-		if err := api.Decode(w, r, &input); err != nil {
-			api.WriteError(w, err)
-			return
-		}
-		if strings.TrimSpace(input.ID) == "" || strings.TrimSpace(input.Text) == "" {
-			api.WriteError(w, pkg.ErrInvalid)
-			return
-		}
-		job, created, err := store.CreateJob(r.Context(), Job{ID: input.ID, Text: input.Text})
-		if err != nil {
-			api.WriteError(w, err)
-			return
-		}
-		status := 200
-		if created {
-			status = 202
-		}
-		api.WriteJSON(w, status, job)
-	})
-	mux.HandleFunc("GET /jobs/{id}", func(w http.ResponseWriter, r *http.Request) {
-		job, err := store.GetJob(r.Context(), r.PathValue("id"))
-		if err != nil {
-			api.WriteError(w, err)
-			return
-		}
-		api.WriteJSON(w, 200, job)
-	})
 }
