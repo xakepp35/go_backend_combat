@@ -67,5 +67,28 @@ context:
   - AGENTS.md
   - go-routine-bot/AGENTS.md
   - pkg/jog/AGENTS.md
-map_hash: 3bcf4a7662d5a2d8501fbe254d6071c1457c330d722b9de4b312de87656ebeff
+map_hash: 233d7ccd32540f2cb437d79b71814e39205f411f381c1bc7937ad66fb15d86c6
 inflight: null
+candidate:
+  schema: 2
+  tid: "00000004"
+  owner: 6f036e7b04e0b56fa0bfacf7
+  contract_hash: 72df7913d5b470793d1635b3c977442fc8ed930a12cb1e409d18265885f5d3bc
+  base: 4f7049726217f267e7551001e5f6e2a3b720a6c7
+  branch: refs/heads/go-routine-bot
+  prefix: ""
+  paths:
+  - AGENTS.md
+  - go-routine-bot/AGENTS.md
+  - pkg/jog/AGENTS.md
+  changes:
+  - "file: AGENTS.md"
+  - "file: go-routine-bot/AGENTS.md"
+  - "file: pkg/jog/AGENTS.md"
+  tree: e9f49f92636f25b800dbcde340686ce2b4442749
+  source_hash: 298c7df8b2acc8a1ac937b0a14d7a8da7aff88976faa996b913b6df0b26cc941
+  working:
+    AGENTS.md: 73ca59aaceba3d1b0131885bc57217e5ba5dd554735d684755c0c679fb38590e
+    go-routine-bot/AGENTS.md: f43b720fe2563e1758d01b2254d3b5988ac3b992a5209f1c00666108f67ca5e3
+    pkg/jog/AGENTS.md: 4fdfcc10edcabf2d3d5ca51d452da6e8230fc8dd571f14c7ee8903e906a0557f
+  index_hash: a80d34f1cee250aa430fe56fbf297adec7fa5f5364809af0056e4aa45cfe0244

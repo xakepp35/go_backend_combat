@@ -1,0 +1,50 @@
+schema: 2
+tid: "00000005"
+revision: 1
+task:
+  title: Упростить layout ZTS и удалить source payload из map
+  body: >-
+    Общий task manager обновлён по поручению владельца. Сохранить прежние task
+    contracts/progress/results/order. Поменять только task-state и устойчивое правило
+    AGENTS. Продуктовые задачи и внешние действия не исполнять.
+  acceptance:
+  - id: audit
+    argv:
+    - /home/a/.codex/skills/zts/bin/zts
+    - --root
+    - /home/a/github.com/xakepp35/go_backend_combat
+    - sub
+    - --audit
+    cwd: '.'
+    timeout_s: 30
+    expect_exit: 0
+  - id: diff
+    argv:
+    - git
+    - diff
+    - --check
+    - --cached
+    cwd: '.'
+    timeout_s: 30
+    expect_exit: 0
+  - id: review
+    cwd: '.'
+    expect_exit: 0
+    review: >-
+      Сохранены порядок старой очереди и unrelated index, содержимое исходников
+      удалено из map
+  spec:
+    goal: Проект использует pub/.head, sub/.tail, строковый map и act/.done
+    scope:
+    - .zts
+    - AGENTS.md
+    steps:
+    - Перенести предыдущий layout
+    - Сверить очередь и staging
+    - Зафиксировать миграцию
+    deliverables:
+    - Компактные map без содержимого исходников
+    - Неявный pub без sub-карточек
+    - Журнал terminal в act/.done
+    constraints:
+    - Не менять продуктовый код и чужой staging

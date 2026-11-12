@@ -1,0 +1,82 @@
+schema: 2
+tid: "00000005"
+phase: act
+revision: 3
+owner: null
+progress: ""
+context:
+  base: e8934fcb9fdc2ea812c4b5f6555749e88f3be94e
+  branch: refs/heads/go-routine-bot
+  prefix: ""
+  dirty:
+  - AGENTS.md
+  - go.mod
+  - pkg/jog/README.md
+  - pkg/jog/benchmark_test.go
+  - pkg/jog/benchmarks/README.md
+  - pkg/jog/benchmarks/compare.sh
+  - pkg/jog/benchmarks/compare_test.go.tmpl
+  - pkg/jog/benchmarks/results/2026-11-07/README.md
+  - pkg/jog/benchmarks/results/2026-11-07/adapter-guards.patch
+  - pkg/jog/benchmarks/results/2026-11-07/after/environment.txt
+  - pkg/jog/benchmarks/results/2026-11-07/after/harness-sha256.txt
+  - pkg/jog/benchmarks/results/2026-11-07/after/module-checksums.txt
+  - pkg/jog/benchmarks/results/2026-11-07/after/raw.txt
+  - pkg/jog/benchmarks/results/2026-11-07/after/source-sha256.txt
+  - pkg/jog/benchmarks/results/2026-11-07/after/summary.json
+  - pkg/jog/benchmarks/results/2026-11-07/after/temporary-module.txt
+  - pkg/jog/benchmarks/results/2026-11-07/before/environment.txt
+  - pkg/jog/benchmarks/results/2026-11-07/before/harness-sha256.txt
+  - pkg/jog/benchmarks/results/2026-11-07/before/module-checksums.txt
+  - pkg/jog/benchmarks/results/2026-11-07/before/raw.txt
+  - pkg/jog/benchmarks/results/2026-11-07/before/source-sha256.txt
+  - pkg/jog/benchmarks/results/2026-11-07/before/summary.json
+  - pkg/jog/benchmarks/results/2026-11-07/before/temporary-module.txt
+  - pkg/jog/benchmarks/results/2026-11-07/optimization.patch
+  - pkg/jog/benchmarks/summarize.py
+  - pkg/jog/codec.go
+  - pkg/jog/codec_test.go
+  - pkg/jog/doc.go
+  - pkg/jog/error_policy.go
+  - pkg/jog/error_policy_test.go
+  - pkg/jog/example_test.go
+  - pkg/jog/future.go
+  - pkg/jog/graph.go
+  - pkg/jog/graph_test.go
+  - pkg/jog/handler.go
+  - pkg/jog/journal.go
+  - pkg/jog/pool.go
+  - pkg/jog/pool_test.go
+  - pkg/jog/recovery_test.go
+  - pkg/jog/retry.go
+  - pkg/jog/run.go
+  - pkg/jog/wal.go
+  - pkg/jog/wal_lock_other.go
+  - pkg/jog/wal_lock_unix.go
+  - pkg/jog/wal_test.go
+  - reviews/README.md
+  - reviews/practice/taskgraph/check.py
+  - reviews/practice/taskgraph/mentor_test.go
+  - reviews/practice/taskgraph/next.md
+  - reviews/practice/taskgraph/review.md
+  adopted:
+  - AGENTS.md
+map_hash: 223aa5b80ac5dbaef0e2578692cf90b3bc8d1bc9cc54e7a19fdc37ed3daeeedf
+inflight: null
+candidate:
+  schema: 2
+  tid: "00000005"
+  owner: 514229b79bab33c66f1e1233
+  contract_hash: 3d63d6d9dc135be1f6e1048ad2aa902ea486652fc28716fc3cbed4f4dc65bafd
+  base: e8934fcb9fdc2ea812c4b5f6555749e88f3be94e
+  branch: refs/heads/go-routine-bot
+  prefix: ""
+  paths:
+  - AGENTS.md
+  changes:
+  - "file: AGENTS.md новое правило pub/.head, sub/.tail и act/.done"
+  tree: 95c4a38d9fd67429b64e92ced168e2089681c44b
+  source_hash: c8f1b2dc65c3cbe9f8a4fc2f3f6f846a0979ae95ea8f67b16e25e3b8a87b2bdf
+  working:
+    AGENTS.md: f1da8017d11f35a86a4dea073ed25bcdaae61adf27f22d60da4322d90e7cce2f
+  index_hash: c593a78211c373390ec75d67c5b459ac146adc9961022da2fe93f993b0412fb1
