@@ -1,0 +1,64 @@
+schema: 2
+tid: "00000005"
+attempts:
+- id: 110d2730656e5dbeaa239933
+  time_ms: 1794515249816
+  map_hash: 223aa5b80ac5dbaef0e2578692cf90b3bc8d1bc9cc54e7a19fdc37ed3daeeedf
+  source_hash: c8f1b2dc65c3cbe9f8a4fc2f3f6f846a0979ae95ea8f67b16e25e3b8a87b2bdf
+  contract_hash: 3d63d6d9dc135be1f6e1048ad2aa902ea486652fc28716fc3cbed4f4dc65bafd
+  passed: true
+  source_clean: true
+  checks:
+  - id: audit
+    kind: command
+    passed: true
+    exit: 0
+    timed_out: false
+    duration_ms: 14
+    stdout: |
+      active: "00000005"
+      completed: 3
+      head: "00000005"
+      pending: 2
+      schema: 2
+    stderr: ""
+    stdout_hash: d0603fdaa6357ab1abda05315ba8bf12e89d53349eb9a5f260b3fa3efbf0a1f8
+    stderr_hash: af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262
+    stdout_bytes: 70
+    stderr_bytes: 0
+  - id: diff
+    kind: command
+    passed: true
+    exit: 0
+    timed_out: false
+    duration_ms: 4
+    stdout: ""
+    stderr: ""
+    stdout_hash: af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262
+    stderr_hash: af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262
+    stdout_bytes: 0
+    stderr_bytes: 0
+  - id: review
+    kind: review
+    passed: true
+    exit: null
+    timed_out: false
+    duration_ms: 0
+    stdout: >-
+      Прежний порядок .tail совпал, unrelated staging сверён с baseline, audit
+      проверяет terminal/.done и map binding. Продуктовые задачи не запускались.
+    stderr: ""
+    stdout_hash: ebbcbe196c6f14d2fd823c27f50884ed3ac6f39b881082801955e178ca271567
+    stderr_hash: af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262
+    stdout_bytes: 214
+    stderr_bytes: 0
+  detail: ""
+terminal:
+  status: done
+  outcome: pass
+  time_ms: 1794515250032
+  result: "Перенесён ZTS layout: pub/.head, sub/.tail без active и без sub-карточек до take. map — только список строк изменений, candidate metadata в sub без patch/source payload. act/.done содержит ID/status/title в порядке завершения и входит в ту же транзакцию/коммит, что удаление первой строки .tail. Предыдущие acceptance/result/history сохранены без повторения, старые bindings пересчитаны при миграции без объявления новой приёмки. Очередь до/после миграции сверена; unrelated index сохранён. Изменены только .zts и устойчивое правило AGENTS; продуктовые задачи/сервисы/устройства/модели не запускались. Источник и тесты инструмента — crates/zts в ingress-research."
+  base: e8934fcb9fdc2ea812c4b5f6555749e88f3be94e
+  branch: refs/heads/go-routine-bot
+  source_hash: c8f1b2dc65c3cbe9f8a4fc2f3f6f846a0979ae95ea8f67b16e25e3b8a87b2bdf
+  attempt: 110d2730656e5dbeaa239933
