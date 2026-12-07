@@ -22,6 +22,7 @@
 | **07** | Project Completion, Финальная сборка, smoke tests, failure review      | [Теория](student/07_BACKEND.md)              | [Практика](combat/07_BACKEND.md)              | [Ментор](mentor/07_BACKEND_ARCHITECTURE.md) |
 | **08** | Mock Interview 60-минутное интервью по всему курсу                     | [Теория](student/08_INTERVIEW.md)            | [Практика](combat/08_INTERVIEW.md)            | [Ментор](mentor/08_INTERVIEW.md)            |
 | **09** | Алгоритмы: поиск идеи, инварианты, выбор метода — спецурок 60–90 минут | — | — | [Сценарий и ответы](mentor/09_ALGORITHMS.md) |
+| **10** | Мок-интервью Go backend: 35 вопросов с разбором каждого ответа | — | — | [Сценарий для ментора](mentor/10_MOCK_INTERVIEW.md) |
 
 ---
 
@@ -126,7 +127,8 @@ structs / methods
 │   ├── 06_DISTRIBUTED_SYSTEMS.md
 │   ├── 07_BACKEND_ARCHITECTURE.md
 │   ├── 08_INTERVIEW.md
-│   └── 09_ALGORITHMS.md
+│   ├── 09_ALGORITHMS.md
+│   └── 10_MOCK_INTERVIEW.md
 │
 ├── student/
 │   └── ...
